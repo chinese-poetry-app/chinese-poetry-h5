@@ -11,9 +11,9 @@ const emit = defineEmits<{
 
 type Option = { level: 'learning' | 'reviewing' | 'mastered'; label: string; desc: string; color: string }
 const options: Option[] = [
-  { level: 'mastered', label: '熟练', desc: '很流利！', color: '#07c160' },
-  { level: 'reviewing', label: '一般', desc: '有些卡壳', color: '#ff976a' },
-  { level: 'learning', label: '不熟练', desc: '需要多练', color: '#1989fa' },
+  { level: 'mastered', label: '熟练', desc: '很流利！', color: '#558B2F' },
+  { level: 'reviewing', label: '一般', desc: '有些卡壳', color: '#E8A317' },
+  { level: 'learning', label: '不熟练', desc: '需要多练', color: '#5D4037' },
 ]
 </script>
 
@@ -21,7 +21,7 @@ const options: Option[] = [
   <div class="mastery-picker">
     <h3 class="picker-title">你掌握得怎么样？</h3>
     <div class="picker-options">
-      <van-button
+      <button
         v-for="opt in options"
         :key="opt.level"
         class="picker-btn"
@@ -30,7 +30,7 @@ const options: Option[] = [
       >
         <span class="btn-label">{{ opt.label }}</span>
         <span class="btn-desc">{{ opt.desc }}</span>
-      </van-button>
+      </button>
     </div>
   </div>
 </template>
@@ -44,7 +44,8 @@ const options: Option[] = [
   text-align: center;
   font-size: 16px;
   margin-bottom: 20px;
-  color: #323233;
+  color: #2C2417;
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
 }
 
 .picker-options {
@@ -61,11 +62,14 @@ const options: Option[] = [
   padding: 16px;
   border-radius: 12px;
   border: 2px solid var(--btn-color);
-  background: #fff;
+  background: #FFFDF7;
   min-height: 64px;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
 
   &:active {
     opacity: 0.8;
+    transform: scale(0.98);
   }
 }
 
@@ -77,7 +81,7 @@ const options: Option[] = [
 
 .btn-desc {
   font-size: 12px;
-  color: #969799;
+  color: #6D6558;
   margin-top: 4px;
 }
 </style>

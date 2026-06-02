@@ -14,7 +14,6 @@ type QuizState = 'start' | 'playing' | 'result'
 const state = ref<QuizState>('start')
 const loading = ref(false)
 
-// 测验题目
 const quizPoems = ref<Poem[]>([])
 const currentIndex = ref(0)
 const showContent = ref(false)
@@ -40,7 +39,6 @@ async function startQuiz() {
 
   loading.value = true
   try {
-    // 从已学习的记录中随机抽取
     const records = [...learningStore.records]
     records.sort(() => Math.random() - 0.5)
     const selected = records.slice(0, 10)
@@ -113,8 +111,10 @@ function maskTitle(title: string): string {
 
     <!-- 开始页 -->
     <div v-if="state === 'start'" class="state-container">
-      <van-icon name="aim" size="64" color="#7232dd" />
-      <h2>随机测验</h2>
+      <div class="quiz-start-icon">
+        <van-icon name="aim" size="48" color="#B7410E" />
+      </div>
+      <h2 class="quiz-start-title">随机测验</h2>
       <p class="quiz-desc">
         从已学的 {{ learningStore.records.length }} 首诗词中随机抽取，测试你的记忆
       </p>
@@ -168,7 +168,9 @@ function maskTitle(title: string): string {
 
     <!-- 结果页 -->
     <div v-else-if="state === 'result'" class="state-container">
-      <van-icon :name="accuracy >= 80 ? 'award' : 'info-o'" size="64" :color="accuracy >= 80 ? '#07c160' : '#ff976a'" />
+      <div class="result-icon-wrap" :class="accuracy >= 80 ? 'good' : 'ok'">
+        <van-icon :name="accuracy >= 80 ? 'award' : 'info-o'" size="48" :color="accuracy >= 80 ? '#558B2F' : '#E8A317'" />
+      </div>
       <h2>{{ accuracy >= 80 ? '太棒了！' : accuracy >= 50 ? '还不错' : '继续加油' }}</h2>
 
       <div class="result-stats">
@@ -211,13 +213,30 @@ function maskTitle(title: string): string {
 
   h2 {
     font-size: 20px;
-    color: #323233;
+    color: #2C2417;
+    font-family: 'Noto Serif SC', serif;
   }
+}
+
+.quiz-start-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(183, 65, 14, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quiz-start-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 22px;
+  font-weight: 700;
 }
 
 .quiz-desc {
   font-size: 14px;
-  color: #969799;
+  color: #6D6558;
   text-align: center;
 }
 
@@ -228,7 +247,12 @@ function maskTitle(title: string): string {
   gap: 8px;
 
   .van-progress { flex: 1; }
-  .quiz-progress-text { font-size: 12px; color: #969799; white-space: nowrap; }
+  .quiz-progress-text {
+    font-size: 12px;
+    color: #8D6E63;
+    white-space: nowrap;
+    font-family: 'Noto Serif SC', serif;
+  }
 }
 
 .quiz-poem {
@@ -237,8 +261,17 @@ function maskTitle(title: string): string {
   padding: 20px 0;
 }
 
-.quiz-title { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
-.quiz-author { font-size: 14px; color: #969799; margin-bottom: 20px; }
+.quiz-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  font-family: 'Noto Serif SC', serif;
+}
+.quiz-author {
+  font-size: 14px;
+  color: #8D6E63;
+  margin-bottom: 20px;
+}
 
 .quiz-content {
   display: flex; flex-direction: column; gap: 16px;
@@ -248,7 +281,7 @@ function maskTitle(title: string): string {
 
 .quiz-hidden {
   display: flex; flex-direction: column; gap: 16px; align-items: center;
-  .hidden-line { font-size: 20px; color: #c8c9cc; letter-spacing: 4px; }
+  .hidden-line { font-size: 20px; color: #C8C0B4; letter-spacing: 4px; }
 }
 
 .quiz-actions {
@@ -258,8 +291,19 @@ function maskTitle(title: string): string {
 
 .judge-btns {
   display: flex; gap: 12px;
-
   .van-button { flex: 1; }
+}
+
+.result-icon-wrap {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &.good { background: rgba(85, 139, 47, 0.1); }
+  &.ok { background: rgba(232, 163, 23, 0.1); }
 }
 
 .result-stats {
@@ -272,12 +316,13 @@ function maskTitle(title: string): string {
 
 .result-value {
   font-size: 28px; font-weight: 700;
-  &.correct { color: #07c160; }
-  &.wrong { color: #ee0a24; }
+  font-family: 'Noto Serif SC', serif;
+  &.correct { color: #558B2F; }
+  &.wrong { color: #C62828; }
 }
 
 .result-label {
-  font-size: 12px; color: #969799; margin-top: 4px;
+  font-size: 12px; color: #6D6558; margin-top: 4px;
 }
 
 .result-actions {

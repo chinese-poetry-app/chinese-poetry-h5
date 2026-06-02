@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, showConfirmDialog, showLoadingToast, closeToast } from 'vant'
 import { useLearningStore } from '@/stores/learning'
@@ -7,6 +8,10 @@ import type { LearningRecord } from '@/types'
 
 const router = useRouter()
 const learningStore = useLearningStore()
+
+onMounted(() => {
+  learningStore.fetchRecords()
+})
 
 async function exportData() {
   const data = {

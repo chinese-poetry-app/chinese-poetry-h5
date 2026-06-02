@@ -11,16 +11,16 @@ onMounted(async () => {
 })
 
 const stats = [
-  { label: '待复习', color: '#ff976a', get count() { return learningStore.dueCount } },
-  { label: '学习中', color: '#1989fa', get count() { return learningStore.learningCount } },
-  { label: '已学习', color: '#07c160', get count() { return learningStore.records.length } },
+  { label: '待复习', color: '#E8A317', get count() { return learningStore.dueCount } },
+  { label: '学习中', color: '#5D4037', get count() { return learningStore.learningCount } },
+  { label: '已学习', color: '#558B2F', get count() { return learningStore.records.length } },
 ]
 
 const actions = [
-  { label: '开始学习', icon: '📖', color: '#07c160', route: 'learn' },
-  { label: '去复习', icon: '🔄', color: '#ff976a', route: 'review' },
-  { label: '诗词库', icon: '📚', color: '#1989fa', route: 'library' },
-  { label: '随机测验', icon: '🎯', color: '#7232dd', route: 'quiz' },
+  { label: '开始学习', icon: 'edit', color: '#558B2F', route: 'learn' },
+  { label: '去复习', icon: 'replay', color: '#E8A317', route: 'review' },
+  { label: '诗词库', icon: 'notes-o', color: '#5D4037', route: 'library' },
+  { label: '随机测验', icon: 'aim', color: '#B7410E', route: 'quiz' },
 ]
 </script>
 
@@ -44,7 +44,9 @@ const actions = [
         class="action-card"
         @click="router.push({ name: action.route as any })"
       >
-        <span class="action-icon">{{ action.icon }}</span>
+        <div class="action-icon-wrap" :style="{ backgroundColor: action.color + '12', color: action.color }">
+          <van-icon :name="action.icon" size="28" />
+        </div>
         <span class="action-label">{{ action.label }}</span>
         <van-badge
           v-if="action.route === 'review' && learningStore.dueCount > 0"
@@ -59,8 +61,6 @@ const actions = [
       <van-notice-bar
         left-icon="volume-o"
         :text="`你有 ${learningStore.dueCount} 首诗词待复习，快去复习吧！`"
-        background="#fff7ed"
-        color="#ff976a"
       />
     </div>
   </div>
@@ -73,65 +73,72 @@ const actions = [
 
 .stats-row {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   margin-top: 16px;
 }
 
 .stat-card {
   flex: 1;
-  background: #fff;
+  background: #FFFDF7;
   border-radius: 12px;
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  border: 1px solid #E4DCD0;
 }
 
 .stat-count {
   font-size: 28px;
   font-weight: 700;
   line-height: 1.2;
+  font-family: 'Noto Serif SC', serif;
 }
 
 .stat-label {
   font-size: 12px;
-  color: #969799;
+  color: #6D6558;
   margin-top: 4px;
 }
 
 .action-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 20px;
+  gap: 10px;
+  margin-top: 16px;
 }
 
 .action-card {
   position: relative;
-  background: #fff;
+  background: #FFFDF7;
   border-radius: 12px;
-  padding: 24px 16px;
+  padding: 20px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  gap: 10px;
+  border: 1px solid #E4DCD0;
   cursor: pointer;
-  transition: transform 0.1s;
+  transition: transform 0.15s, border-color 0.15s;
 
   &:active {
     transform: scale(0.97);
+    border-color: #8D6E63;
   }
 }
 
-.action-icon {
-  font-size: 32px;
+.action-icon-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .action-label {
   font-size: 14px;
-  color: #323233;
+  color: #2C2417;
   font-weight: 500;
 }
 
@@ -142,8 +149,8 @@ const actions = [
 }
 
 .tip-card {
-  margin-top: 20px;
-  border-radius: 8px;
+  margin-top: 16px;
+  border-radius: 10px;
   overflow: hidden;
 }
 </style>

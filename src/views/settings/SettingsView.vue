@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { showConfirmDialog, showToast } from 'vant'
 import { useAuthStore } from '@/stores/auth'
@@ -9,11 +10,15 @@ const router = useRouter()
 const authStore = useAuthStore()
 const learningStore = useLearningStore()
 
-const menuItems = [
+onMounted(() => {
+  learningStore.fetchRecords()
+})
+
+const menuItems = computed(() => [
   { label: '学习设置', icon: 'edit', route: 'settings-learning' },
   { label: '账号与同步', icon: 'user-circle-o', route: 'settings-account', desc: authStore.username },
   { label: '数据管理', icon: 'records', route: 'settings-data', desc: `${learningStore.records.length} 条记录` },
-]
+])
 
 async function logout() {
   try {
@@ -31,24 +36,30 @@ async function logout() {
     <van-nav-bar title="我的" :border="false" />
 
     <div class="user-card">
-      <van-icon name="user-circle-o" size="48" color="#1989fa" />
+      <div class="avatar">
+        <span class="avatar-text">{{ (authStore.username || '未')[0] }}</span>
+      </div>
       <div class="user-info">
         <span class="username">{{ authStore.username || '未登录' }}</span>
         <span class="learn-count">已学习 {{ learningStore.records.length }} 首诗词</span>
       </div>
     </div>
 
-    <van-cell-group inset>
-      <van-cell
+    <div class="menu-list">
+      <div
         v-for="item in menuItems"
         :key="item.route"
-        :title="item.label"
-        :icon="item.icon"
-        :label="item.desc"
-        is-link
+        class="menu-item"
         @click="router.push({ name: item.route as any })"
-      />
-    </van-cell-group>
+      >
+        <van-icon :name="item.icon" size="20" color="#8D6E63" />
+        <div class="menu-item-content">
+          <span class="menu-item-title">{{ item.label }}</span>
+          <span v-if="item.desc" class="menu-item-desc">{{ item.desc }}</span>
+        </div>
+        <van-icon name="arrow" color="#A69E93" />
+      </div>
+    </div>
 
     <div class="logout-section">
       <van-button type="danger" plain block round @click="logout">退出登录</van-button>
@@ -65,11 +76,28 @@ async function logout() {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: #fff;
+  background: #FFFDF7;
   margin: 16px;
   padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  border-radius: 14px;
+  border: 1px solid #E4DCD0;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5D4037 0%, #8D6E63 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-text {
+  color: #FFFDF7;
+  font-size: 20px;
+  font-weight: 600;
+  font-family: 'Noto Serif SC', serif;
 }
 
 .user-info {
@@ -81,11 +109,55 @@ async function logout() {
 .username {
   font-size: 18px;
   font-weight: 600;
+  color: #2C2417;
 }
 
 .learn-count {
   font-size: 12px;
-  color: #969799;
+  color: #6D6558;
+}
+
+.menu-list {
+  margin: 0 16px;
+  background: #FFFDF7;
+  border-radius: 14px;
+  border: 1px solid #E4DCD0;
+  overflow: hidden;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  border-bottom: 1px solid #E4DCD0;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:active {
+    background-color: #F5F0E8;
+  }
+}
+
+.menu-item-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menu-item-title {
+  font-size: 15px;
+  color: #2C2417;
+}
+
+.menu-item-desc {
+  font-size: 12px;
+  color: #A69E93;
 }
 
 .logout-section {

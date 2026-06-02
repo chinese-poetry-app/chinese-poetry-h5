@@ -1,20 +1,50 @@
-// 主题色
-$color-primary: #1989fa;
-$color-success: #07c160;
-$color-warning: #ff976a;
-$color-danger: #ee0a24;
+// ============================================
+// 水墨宣纸 — 古诗词背诵设计系统
+// ============================================
+
+// 主色调（墨褐）
+$color-primary: #5D4037;
+$color-primary-light: #8D6E63;
+$color-primary-dark: #3E2723;
+
+// 强调色（朱砂红）
+$color-accent: #B7410E;
+$color-accent-light: #D84315;
+
+// 语义色
+$color-success: #558B2F;
+$color-warning: #E8A317;
+$color-danger: #C62828;
 
 // 掌握度颜色
 $mastery-new: $color-success;
-$mastery-learning: #1989fa;
-$mastery-reviewing: #ff976a;
-$mastery-mastered: #7232dd;
+$mastery-learning: $color-primary;
+$mastery-reviewing: $color-warning;
+$mastery-mastered: $color-accent;
 
 // 背景色
-$bg-page: #f7f8fa;
-$bg-card: #ffffff;
+$bg-page: #F5F0E8;
+$bg-card: #FFFDF7;
+$bg-elevated: #FFFFFF;
 
 // 文字
-$text-primary: #323233;
-$text-secondary: #969799;
-$text-disabled: #c8c9cc;
+$text-primary: #2C2417;
+$text-secondary: #6D6558;
+$text-disabled: #A69E93;
+$text-inverse: #FFFDF7;
+
+// 边框
+$border-color: #E4DCD0;
+
+// 字体
+$font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+$font-sans: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+// 圆角
+$radius-sm: 6px;
+$radius-md: 10px;
+$radius-lg: 14px;
+
+// 阴影
+$shadow-card: 0 2px 8px rgba(93, 64, 55, 0.08);
+$shadow-elevated: 0 4px 16px rgba(93, 64, 55, 0.12);

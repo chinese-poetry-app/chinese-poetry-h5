@@ -43,14 +43,12 @@ async function loadPoems(reset = false) {
     }
 
     if (activeCategory.value === '学习中') {
-      // 只显示已学习的诗
       const learnedIds = learningStore.learnedPoemIds
       if (learnedIds.size === 0) {
         finished.value = true
         loading.value = false
         return
       }
-      // 这里简化处理：先加载全部再过滤
       query.keyword = keyword.value || undefined
       const res = await poemsApi.list(query)
       const filtered = res.poems.filter(p => learnedIds.has(p.id))
@@ -109,7 +107,6 @@ function parseContentPreview(content: string): string {
   <div class="page-container library-page">
     <van-nav-bar title="诗词库" :border="false" />
 
-    <!-- 搜索 -->
     <van-search
       v-model="keyword"
       placeholder="搜索标题、作者、内容"
@@ -118,37 +115,32 @@ function parseContentPreview(content: string): string {
       @cancel="keyword = ''; onSearch()"
     />
 
-    <!-- 分类筛选 -->
     <div class="filter-bar">
       <div class="filter-scroll">
-        <van-button
+        <button
           v-for="cat in categories"
           :key="cat"
-          size="mini"
-          :type="activeCategory === cat ? 'primary' : 'default'"
-          round
+          class="filter-btn"
+          :class="{ active: activeCategory === cat }"
           @click="selectCategory(cat)"
         >
           {{ cat }}
-        </van-button>
+        </button>
       </div>
     </div>
 
-    <!-- 年级筛选（仅部编版） -->
     <div v-if="activeCategory === '部编版' || activeGrade" class="grade-bar">
-      <van-button
+      <button
         v-for="g in grades"
         :key="g"
-        size="mini"
-        :type="activeGrade === g ? 'primary' : 'default'"
-        round
+        class="filter-btn"
+        :class="{ active: activeGrade === g }"
         @click="selectGrade(g)"
       >
         {{ g }}年级
-      </van-button>
+      </button>
     </div>
 
-    <!-- 诗词列表 -->
     <div class="poem-count">共 {{ total }} 首</div>
 
     <van-list
@@ -157,20 +149,23 @@ function parseContentPreview(content: string): string {
       finished-text="没有更多了"
       @load="onLoadMore"
     >
-      <van-cell-group inset>
-        <van-cell
+      <div class="poem-list">
+        <div
           v-for="poem in poems"
           :key="poem.id"
-          :title="`${poem.id}. ${poem.title}`"
-          :label="`${poem.dynasty} · ${poem.poet_name} | ${parseContentPreview(poem.content)}`"
-          is-link
+          class="poem-item"
           @click="router.push({ name: 'poem-detail', params: { id: poem.id } })"
         >
-          <template #right-icon>
-            <van-icon v-if="learningStore.isLearned(poem.id)" name="success" color="#07c160" />
-          </template>
-        </van-cell>
-      </van-cell-group>
+          <div class="poem-item-header">
+            <span class="poem-item-title">{{ poem.id }}. {{ poem.title }}</span>
+            <van-icon v-if="learningStore.isLearned(poem.id)" name="success" color="#558B2F" />
+          </div>
+          <div class="poem-item-meta">
+            {{ poem.dynasty }} · {{ poem.poet_name }}
+          </div>
+          <div class="poem-item-preview">{{ parseContentPreview(poem.content) }}</div>
+        </div>
+      </div>
     </van-list>
   </div>
 </template>
@@ -203,9 +198,76 @@ function parseContentPreview(content: string): string {
   &::-webkit-scrollbar { display: none; }
 }
 
+.filter-btn {
+  flex-shrink: 0;
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid #E4DCD0;
+  background: #FFFDF7;
+  color: #6D6558;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &.active {
+    background: #5D4037;
+    color: #FFFDF7;
+    border-color: #5D4037;
+  }
+}
+
 .poem-count {
   padding: 8px 16px;
   font-size: 12px;
-  color: #969799;
+  color: #6D6558;
+}
+
+.poem-list {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.poem-item {
+  background: #FFFDF7;
+  border-radius: 10px;
+  padding: 14px 16px;
+  border: 1px solid #E4DCD0;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s;
+
+  &:active {
+    transform: scale(0.99);
+    border-color: #8D6E63;
+  }
+}
+
+.poem-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.poem-item-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2C2417;
+}
+
+.poem-item-meta {
+  font-size: 12px;
+  color: #8D6E63;
+  margin-top: 4px;
+}
+
+.poem-item-preview {
+  font-size: 12px;
+  color: #A69E93;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

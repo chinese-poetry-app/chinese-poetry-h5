@@ -40,6 +40,7 @@ const pinyinSize = computed(() => Math.round(charSize.value * 0.55))
 <style scoped lang="scss">
 .pinyin-text {
   line-height: 1;
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
 }
 
 .poem-line {
@@ -57,7 +58,7 @@ const pinyinSize = computed(() => Math.round(charSize.value * 0.55))
 }
 
 .pinyin {
-  color: #969799;
+  color: #8D6E63;
   line-height: 1.2;
   white-space: nowrap;
 
@@ -68,7 +69,7 @@ const pinyinSize = computed(() => Math.round(charSize.value * 0.55))
 
 .char {
   line-height: 1.4;
-  color: #323233;
+  color: #2C2417;
 
   &.is-chinese {
     font-weight: 500;

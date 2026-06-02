@@ -17,7 +17,6 @@ const settingsStore = useSettingsStore()
 const activeTab = ref(0)
 const loading = ref(true)
 
-// 待复习
 const dueRecords = ref<LearningRecord[]>([])
 const duePoems = ref<Map<number, Poem>>(new Map())
 const dueIndex = ref(0)
@@ -27,7 +26,6 @@ const showTranslation = ref(false)
 const showMasteryPicker = ref(false)
 const reviewingPoem = ref<Poem | null>(null)
 
-// 已学习列表
 const sortField = ref<'nextReview' | 'learnedDate' | 'mastery'>('nextReview')
 
 onMounted(async () => {
@@ -68,7 +66,6 @@ const dueProgress = computed(() =>
   dueRecords.value.length > 0 ? `${dueIndex.value + 1} / ${dueRecords.value.length}` : ''
 )
 
-// 已学习排序
 const sortedRecords = computed(() => {
   const records = [...learningStore.records]
   switch (sortField.value) {
@@ -122,7 +119,6 @@ function goNextDue() {
     showTranslation.value = false
     reviewingPoem.value = duePoems.value.get(dueRecords.value[dueIndex.value].poem_id) ?? null
   } else {
-    // 全部复习完
     dueRecords.value = []
     showToast('复习完成！')
   }
@@ -149,6 +145,13 @@ function formatDate(dateStr: string | null): string {
   const d = new Date(dateStr)
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
+
+const masteryDotColors: Record<string, string> = {
+  new: '#558B2F',
+  learning: '#5D4037',
+  reviewing: '#E8A317',
+  mastered: '#B7410E',
+}
 </script>
 
 <template>
@@ -159,15 +162,15 @@ function formatDate(dateStr: string | null): string {
 
     <template v-else>
       <van-tabs v-model:active="activeTab" animated>
-        <!-- 待复习 Tab -->
         <van-tab title="待复习" :badge="dueRecords.length || ''">
           <div v-if="dueRecords.length === 0" class="empty-state">
-            <van-icon name="smile-o" size="48" color="#07c160" />
+            <div class="empty-icon-wrap">
+              <van-icon name="smile-o" size="48" color="#558B2F" />
+            </div>
             <p class="empty-text">暂无待复习诗词，休息一下吧！</p>
           </div>
 
           <template v-else-if="currentDuePoem">
-            <!-- 进度 -->
             <div class="progress-bar">
               <van-progress :percentage="((dueIndex + 1) / dueRecords.length) * 100" :show-pivot="false" stroke-width="4" />
               <span class="progress-text">{{ dueProgress }}</span>
@@ -210,46 +213,49 @@ function formatDate(dateStr: string | null): string {
           </template>
         </van-tab>
 
-        <!-- 已学习 Tab -->
         <van-tab title="已学习">
           <div class="sort-bar">
-            <van-button
+            <button
               v-for="opt in [
                 { key: 'nextReview', label: '下次复习' },
                 { key: 'learnedDate', label: '学习时间' },
                 { key: 'mastery', label: '掌握度' },
               ] as const"
               :key="opt.key"
-              size="mini"
-              :type="sortField === opt.key ? 'primary' : 'default'"
+              class="sort-btn"
+              :class="{ active: sortField === opt.key }"
               @click="sortField = opt.key"
             >
               {{ opt.label }}
-            </van-button>
+            </button>
           </div>
 
           <div v-if="sortedRecords.length === 0" class="empty-state">
-            <van-icon name="records" size="48" color="#c8c9cc" />
+            <van-icon name="records" size="48" color="#A69E93" />
             <p class="empty-text">还没有学习记录</p>
           </div>
 
-          <van-cell-group v-else inset>
-            <van-swipe-cell v-for="record in sortedRecords" :key="record.id">
-              <van-cell
-                :title="record.poem_title"
-                :label="`${record.poet_name} · ${MASTERY_LABELS[record.mastery_level]} · 复习${record.review_count}次 · ${formatDate(record.next_review_date)}`"
-                is-link
-                @click="router.push({ name: 'poem-detail', params: { id: record.poem_id } })"
-              >
-                <template #icon>
-                  <span class="mastery-dot" :class="'mastery-dot--' + record.mastery_level">●</span>
+          <div v-else class="record-list">
+            <div
+              v-for="record in sortedRecords"
+              :key="record.id"
+              class="record-item"
+              @click="router.push({ name: 'poem-detail', params: { id: record.poem_id } })"
+            >
+              <div class="record-header">
+                <span class="mastery-dot" :style="{ backgroundColor: masteryDotColors[record.mastery_level] }"></span>
+                <span class="record-title">{{ record.poem_title }}</span>
+              </div>
+              <div class="record-meta">
+                {{ record.poet_name }} · {{ MASTERY_LABELS[record.mastery_level] }} · 复习{{ record.review_count }}次 · {{ formatDate(record.next_review_date) }}
+              </div>
+              <van-swipe-cell>
+                <template #right>
+                  <van-button square type="danger" text="移出" @click.stop="removeFromLearning(record.poem_id)" />
                 </template>
-              </van-cell>
-              <template #right>
-                <van-button square type="danger" text="移出" @click="removeFromLearning(record.poem_id)" />
-              </template>
-            </van-swipe-cell>
-          </van-cell-group>
+              </van-swipe-cell>
+            </div>
+          </div>
         </van-tab>
       </van-tabs>
     </template>
@@ -279,9 +285,19 @@ function formatDate(dateStr: string | null): string {
   padding: 60px 20px;
 }
 
+.empty-icon-wrap {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(85, 139, 47, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .empty-text {
   font-size: 14px;
-  color: #969799;
+  color: #6D6558;
 }
 
 .progress-bar {
@@ -291,7 +307,12 @@ function formatDate(dateStr: string | null): string {
   padding: 12px 16px;
 
   .van-progress { flex: 1; }
-  .progress-text { font-size: 12px; color: #969799; white-space: nowrap; }
+  .progress-text {
+    font-size: 12px;
+    color: #8D6E63;
+    white-space: nowrap;
+    font-family: 'Noto Serif SC', serif;
+  }
 }
 
 .poem-content {
@@ -299,20 +320,30 @@ function formatDate(dateStr: string | null): string {
   text-align: center;
 }
 
-.poem-title { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
-.poem-author { font-size: 14px; color: #969799; margin-bottom: 24px; }
+.poem-title {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  font-family: 'Noto Serif SC', serif;
+  color: #2C2417;
+}
+.poem-author {
+  font-size: 14px;
+  color: #8D6E63;
+  margin-bottom: 24px;
+}
 
 .poem-body { display: flex; flex-direction: column; gap: 16px; }
 .poem-line { display: flex; justify-content: center; }
 
 .poem-hidden {
   display: flex; flex-direction: column; gap: 16px; align-items: center;
-  .hidden-line { font-size: 22px; color: #c8c9cc; letter-spacing: 4px; }
+  .hidden-line { font-size: 22px; color: #C8C0B4; letter-spacing: 4px; }
 }
 
 .poem-translation {
   margin-top: 24px; text-align: left;
-  font-size: 14px; color: #646566; line-height: 1.8;
+  font-size: 14px; color: #6D6558; line-height: 1.8;
 }
 
 .action-bar {
@@ -325,11 +356,67 @@ function formatDate(dateStr: string | null): string {
   display: flex; gap: 8px; padding: 12px 16px;
 }
 
+.sort-btn {
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid #E4DCD0;
+  background: #FFFDF7;
+  color: #6D6558;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &.active {
+    background: #5D4037;
+    color: #FFFDF7;
+    border-color: #5D4037;
+  }
+}
+
+.record-list {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.record-item {
+  background: #FFFDF7;
+  border-radius: 10px;
+  padding: 12px 16px;
+  border: 1px solid #E4DCD0;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:active {
+    border-color: #8D6E63;
+  }
+}
+
+.record-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .mastery-dot {
-  margin-right: 8px; font-size: 10px;
-  &--new { color: #07c160; }
-  &--learning { color: #1989fa; }
-  &--reviewing { color: #ff976a; }
-  &--mastered { color: #7232dd; }
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.record-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2C2417;
+}
+
+.record-meta {
+  font-size: 12px;
+  color: #A69E93;
+  margin-top: 4px;
+  padding-left: 16px;
 }
 </style>

@@ -23,8 +23,8 @@ export default defineConfig({
         name: '古诗词背诵',
         short_name: '古诗词',
         description: '古诗词背诵学习工具',
-        theme_color: '#1989fa',
-        background_color: '#f7f8fa',
+        theme_color: '#5D4037',
+        background_color: '#F5F0E8',
         icons: [
           { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },

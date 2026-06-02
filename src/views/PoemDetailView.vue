@@ -90,8 +90,13 @@ async function removeFromLearning() {
 
     <template v-else-if="poem">
       <div class="poem-detail">
+        <!-- 印章装饰 -->
+        <div class="seal-decoration">
+          <div class="seal">{{ poem.dynasty }}</div>
+        </div>
+
         <h1 class="poem-title">{{ poem.title }}</h1>
-        <p class="poem-author">{{ poem.dynasty }} · {{ poem.poet_name }}</p>
+        <p class="poem-author">{{ poem.poet_name }}</p>
 
         <div class="poem-body">
           <div v-for="(line, idx) in parseParagraphs(poem.content)" :key="idx" class="poem-line">
@@ -150,17 +155,42 @@ async function removeFromLearning() {
 .poem-detail {
   padding: 24px;
   text-align: center;
+  position: relative;
+}
+
+.seal-decoration {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+
+  .seal {
+    width: 36px;
+    height: 36px;
+    border: 2px solid #B7410E;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #B7410E;
+    font-size: 11px;
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 600;
+    opacity: 0.6;
+    transform: rotate(8deg);
+  }
 }
 
 .poem-title {
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: 8px;
+  font-family: 'Noto Serif SC', serif;
+  color: #2C2417;
 }
 
 .poem-author {
   font-size: 14px;
-  color: #969799;
+  color: #8D6E63;
   margin-bottom: 28px;
 }
 
@@ -185,12 +215,13 @@ async function removeFromLearning() {
 }
 
 .translation-content {
-  padding: 12px 16px;
+  padding: 16px;
   font-size: 14px;
-  color: #646566;
+  color: #6D6558;
   line-height: 1.8;
-  background: #f7f8fa;
-  border-radius: 8px;
+  background: #F5F0E8;
+  border-radius: 10px;
+  border-left: 3px solid #8D6E63;
 }
 
 .bottom-action {

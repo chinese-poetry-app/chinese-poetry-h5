@@ -22,7 +22,6 @@ const showTranslation = ref(false)
 const showMasteryPicker = ref(false)
 const finished = ref(false)
 
-// 今日已学数量
 const todayNewCount = ref(0)
 const todayDate = ref('')
 
@@ -64,7 +63,6 @@ async function loadUnlearnedPoems() {
       return
     }
 
-    // 加载诗词列表，找出未学习的
     const res = await poemsApi.list({ per_page: 100, page: 1 })
     const unlearned = res.poems.filter(p => !learningStore.isLearned(p.id))
 
@@ -148,29 +146,26 @@ function parseParagraphs(content: string): string[] {
       :border="false"
     />
 
-    <!-- 加载中 -->
     <div v-if="loading" class="loading-state">
       <van-loading size="36px">加载中...</van-loading>
     </div>
 
-    <!-- 已完成 -->
     <div v-else-if="finished" class="empty-state">
-      <van-icon name="passed" size="64" color="#07c160" />
+      <div class="empty-icon-wrap">
+        <van-icon name="passed" size="48" color="#558B2F" />
+      </div>
       <p class="empty-text">
         {{ todayNewCount >= settingsStore.settings.dailyNewLimit ? '今日学习已达上限，明天继续！' : '暂无可学习的新诗词' }}
       </p>
       <van-button type="primary" round @click="router.push({ name: 'home' })">返回首页</van-button>
     </div>
 
-    <!-- 学习中 -->
     <template v-else-if="currentPoem">
-      <!-- 进度条 -->
       <div class="progress-bar">
         <van-progress :percentage="((currentIndex + 1) / poems.length) * 100" :show-pivot="false" stroke-width="4" />
         <span class="progress-text">{{ progress }}</span>
       </div>
 
-      <!-- 诗词内容 -->
       <div class="poem-content">
         <h2 class="poem-title">{{ currentPoem.title }}</h2>
         <p class="poem-author">{{ currentPoem.dynasty }} · {{ currentPoem.poet_name }}</p>
@@ -186,14 +181,12 @@ function parseParagraphs(content: string): string[] {
           </p>
         </div>
 
-        <!-- 译文 -->
         <div v-if="showTranslation && currentPoem.translation" class="poem-translation">
           <van-divider>译文</van-divider>
           <p>{{ currentPoem.translation }}</p>
         </div>
       </div>
 
-      <!-- 操作栏 -->
       <div class="action-bar">
         <van-button size="small" :icon="showContent ? 'eye-o' : 'closed-eye'" @click="toggleContent">
           {{ showContent ? '遮挡自测' : '显示原文' }}
@@ -206,7 +199,6 @@ function parseParagraphs(content: string): string[] {
         </van-button>
       </div>
 
-      <!-- 完成按钮 -->
       <div class="bottom-action">
         <van-button type="primary" block round size="large" @click="rateMastery">
           完成学习
@@ -215,7 +207,6 @@ function parseParagraphs(content: string): string[] {
     </template>
   </div>
 
-  <!-- 掌握度选择弹窗 -->
   <van-popup v-model:show="showMasteryPicker" position="bottom" round>
     <MasteryPicker @select="onMasterySelect" />
   </van-popup>
@@ -237,9 +228,19 @@ function parseParagraphs(content: string): string[] {
   padding: 40px;
 }
 
+.empty-icon-wrap {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(85, 139, 47, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .empty-text {
   font-size: 14px;
-  color: #969799;
+  color: #6D6558;
   text-align: center;
 }
 
@@ -249,14 +250,12 @@ function parseParagraphs(content: string): string[] {
   gap: 8px;
   padding: 12px 16px;
 
-  .van-progress {
-    flex: 1;
-  }
-
+  .van-progress { flex: 1; }
   .progress-text {
     font-size: 12px;
-    color: #969799;
+    color: #8D6E63;
     white-space: nowrap;
+    font-family: 'Noto Serif SC', serif;
   }
 }
 
@@ -268,14 +267,15 @@ function parseParagraphs(content: string): string[] {
 
 .poem-title {
   font-size: 24px;
-  font-weight: 600;
-  color: #323233;
+  font-weight: 700;
+  color: #2C2417;
   margin-bottom: 8px;
+  font-family: 'Noto Serif SC', serif;
 }
 
 .poem-author {
   font-size: 14px;
-  color: #969799;
+  color: #8D6E63;
   margin-bottom: 24px;
 }
 
@@ -298,7 +298,7 @@ function parseParagraphs(content: string): string[] {
 
   .hidden-line {
     font-size: 22px;
-    color: #c8c9cc;
+    color: #C8C0B4;
     letter-spacing: 4px;
   }
 }
@@ -307,7 +307,7 @@ function parseParagraphs(content: string): string[] {
   margin-top: 24px;
   text-align: left;
   font-size: 14px;
-  color: #646566;
+  color: #6D6558;
   line-height: 1.8;
 }
 

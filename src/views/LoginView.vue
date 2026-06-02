@@ -60,64 +60,69 @@ async function onSubmit() {
 
 <template>
   <div class="login-page">
+    <!-- 水墨渐变头部 -->
     <div class="login-header">
-      <h1>古诗词背诵</h1>
-      <p>背诵经典，传承文化</p>
+      <div class="ink-decoration"></div>
+      <h1 class="app-title">古诗词背诵</h1>
+      <p class="app-subtitle">背诵经典，传承文化</p>
     </div>
 
-    <van-form @submit="onSubmit" class="login-form">
-      <van-cell-group inset>
-        <van-field
-          v-model="username"
-          name="username"
-          label="用户名"
-          placeholder="请输入用户名（3-64位）"
-          :rules="[{ required: true, message: '请输入用户名' }]"
-          @update:model-value="onInput"
-        />
-        <van-field
-          v-model="password"
-          type="password"
-          name="password"
-          label="密码"
-          placeholder="请输入密码（至少6位）"
-          :rules="[{ required: true, message: '请输入密码' }]"
-          @update:model-value="onInput"
-        />
-        <van-field
-          v-if="isRegister"
-          v-model="confirmPassword"
-          type="password"
-          name="confirmPassword"
-          label="确认密码"
-          placeholder="请再次输入密码"
-          :rules="[{ required: true, message: '请确认密码' }]"
-          @update:model-value="onInput"
-        />
-      </van-cell-group>
+    <!-- 表单区域 -->
+    <div class="login-body">
+      <van-form @submit="onSubmit" class="login-form">
+        <van-cell-group inset>
+          <van-field
+            v-model="username"
+            name="username"
+            label="用户名"
+            placeholder="请输入用户名（3-64位）"
+            :rules="[{ required: true, message: '请输入用户名' }]"
+            @update:model-value="onInput"
+          />
+          <van-field
+            v-model="password"
+            type="password"
+            name="password"
+            label="密码"
+            placeholder="请输入密码（至少6位）"
+            :rules="[{ required: true, message: '请输入密码' }]"
+            @update:model-value="onInput"
+          />
+          <van-field
+            v-if="isRegister"
+            v-model="confirmPassword"
+            type="password"
+            name="confirmPassword"
+            label="确认密码"
+            placeholder="请再次输入密码"
+            :rules="[{ required: true, message: '请确认密码' }]"
+            @update:model-value="onInput"
+          />
+        </van-cell-group>
 
-      <div class="login-actions">
+        <div class="login-actions">
+          <van-button
+            type="primary"
+            block
+            round
+            native-type="submit"
+            :loading="loading"
+            :disabled="!canSubmit"
+          >
+            {{ isRegister ? '注册' : '登录' }}
+          </van-button>
+        </div>
+      </van-form>
+
+      <div class="login-switch">
         <van-button
-          type="primary"
-          block
-          round
-          native-type="submit"
-          :loading="loading"
-          :disabled="!canSubmit"
+          size="small"
+          type="default"
+          @click="isRegister = !isRegister; validate()"
         >
-          {{ isRegister ? '注册' : '登录' }}
+          {{ isRegister ? '已有账号？去登录' : '没有账号？去注册' }}
         </van-button>
       </div>
-    </van-form>
-
-    <div class="login-switch">
-      <van-button
-        size="small"
-        type="default"
-        @click="isRegister = !isRegister; validate()"
-      >
-        {{ isRegister ? '已有账号？去登录' : '没有账号？去注册' }}
-      </van-button>
     </div>
   </div>
 </template>
@@ -128,38 +133,62 @@ async function onSubmit() {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 0 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #F5F0E8;
 }
 
 .login-header {
+  position: relative;
+  background: linear-gradient(170deg, #1C1814 0%, #3E2723 35%, #5D4037 65%, #8D6E63 100%);
+  padding: 64px 24px 80px;
   text-align: center;
-  color: #fff;
-  margin-bottom: 40px;
+  overflow: hidden;
+}
 
-  h1 {
-    font-size: 28px;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
+.ink-decoration {
+  position: absolute;
+  top: -20px;
+  right: -40px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(184, 65, 14, 0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
 
-  p {
-    font-size: 14px;
-    opacity: 0.8;
-  }
+.app-title {
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: #FFFDF7;
+  margin-bottom: 8px;
+  letter-spacing: 4px;
+}
+
+.app-subtitle {
+  font-size: 14px;
+  color: rgba(255, 253, 247, 0.7);
+  letter-spacing: 2px;
+}
+
+.login-body {
+  flex: 1;
+  margin-top: -40px;
+  position: relative;
+  background: #F5F0E8;
+  border-radius: 24px 24px 0 0;
+  padding: 32px 0 24px;
 }
 
 .login-form {
   :deep(.van-cell-group--inset) {
-    margin: 0;
-    border-radius: 12px;
+    margin: 0 16px;
+    border-radius: 14px;
     overflow: hidden;
   }
 }
 
 .login-actions {
-  padding: 24px 16px 0;
+  padding: 24px 32px 0;
 }
 
 .login-switch {
