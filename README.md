@@ -2,7 +2,7 @@
 
 古诗词背诵学习的 H5 Web 应用，集成 PWA，可添加到手机桌面像原生 App 一样使用。
 
-由 iOS SwiftUI 版本（[chinese-poetry](https://github.com/xinbaojian/chinese-poetry)）迁移而来，对接同一个 Rust 后端（[chinese-poetry-backend](https://github.com/xinbaojian/chinese-poetry-backend)）。
+由 iOS SwiftUI 版本（[chinese-poetry-ios](https://github.com/xinbaojian/chinese-poetry-ios)）迁移而来，对接同一个 Rust 后端（[chinese-poetry-backend](https://github.com/xinbaojian/chinese-poetry-backend)）。
 
 ## 功能
 
