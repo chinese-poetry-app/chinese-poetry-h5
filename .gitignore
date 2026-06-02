@@ -4,3 +4,8 @@ dist/
 *.local
 .DS_Store
 
+# Claude Code 会话临时数据
+.claude/worktrees/
+.claude/scheduled_tasks.json
+.claude/sessions/
+
