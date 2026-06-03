@@ -109,6 +109,7 @@ function maskTitle(title: string): string {
   <div class="page-container quiz-page">
     <van-nav-bar title="随机测验" left-arrow @click-left="router.back()" :border="false" />
 
+    <div class="page-scroll">
     <!-- 开始页 -->
     <div v-if="state === 'start'" class="state-container">
       <div class="quiz-start-icon">
@@ -192,6 +193,7 @@ function maskTitle(title: string): string {
         <van-button type="primary" round size="large" @click="state = 'start'">再来一次</van-button>
         <van-button plain round size="large" @click="router.push({ name: 'home' })">返回首页</van-button>
       </div>
+    </div>
     </div>
   </div>
 </template>

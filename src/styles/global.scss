@@ -128,7 +128,26 @@ input, textarea {
 
 // 页面容器
 .page-container {
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding-bottom: calc(50px + env(safe-area-inset-bottom));
+  height: calc(100vh - 50px);
+  height: calc(100dvh - 50px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  .van-nav-bar {
+    flex-shrink: 0;
+  }
+}
+
+// 可滚动内容区
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

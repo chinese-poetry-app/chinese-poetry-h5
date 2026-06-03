@@ -107,6 +107,7 @@ function parseContentPreview(content: string): string {
   <div class="page-container library-page">
     <van-nav-bar title="诗词库" :border="false" />
 
+    <div class="page-scroll">
     <van-search
       v-model="keyword"
       placeholder="搜索标题、作者、内容"
@@ -169,12 +170,12 @@ function parseContentPreview(content: string): string {
         </div>
       </div>
     </van-list>
+    </div>
   </div>
 </template>
 
 <style scoped lang="scss">
 .library-page {
-  padding-bottom: calc(50px + env(safe-area-inset-bottom) + 16px);
 }
 
 .filter-bar {

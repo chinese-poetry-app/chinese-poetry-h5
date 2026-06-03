@@ -28,6 +28,7 @@ const actions = [
   <div class="page-container home-page">
     <van-nav-bar title="古诗词背诵" :border="false" />
 
+    <div class="page-scroll">
     <!-- 统计卡片 -->
     <div class="stats-row">
       <div v-for="stat in stats" :key="stat.label" class="stat-card">
@@ -62,6 +63,7 @@ const actions = [
         left-icon="volume-o"
         :text="`你有 ${learningStore.dueCount} 首诗词待复习，快去复习吧！`"
       />
+    </div>
     </div>
   </div>
 </template>

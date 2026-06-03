@@ -35,6 +35,7 @@ async function logout() {
   <div class="page-container settings-page">
     <van-nav-bar title="我的" :border="false" />
 
+    <div class="page-scroll">
     <div class="user-card">
       <div class="avatar">
         <span class="avatar-text">{{ (authStore.username || '未')[0] }}</span>
@@ -64,12 +65,12 @@ async function logout() {
     <div class="logout-section">
       <van-button type="danger" plain block round @click="logout">退出登录</van-button>
     </div>
+    </div>
   </div>
 </template>
 
 <style scoped lang="scss">
 .settings-page {
-  padding-bottom: calc(50px + env(safe-area-inset-bottom) + 16px);
 }
 
 .user-card {

@@ -101,6 +101,7 @@ async function clearAll() {
   <div class="page-container">
     <van-nav-bar title="数据管理" left-arrow @click-left="router.back()" :border="false" />
 
+    <div class="page-scroll">
     <van-cell-group inset style="margin-top: 16px;">
       <van-cell title="学习记录" :value="`${learningStore.records.length} 条`" />
     </van-cell-group>
@@ -116,6 +117,7 @@ async function clearAll() {
 
     <div style="padding: 32px 16px;">
       <van-button type="danger" plain block round @click="clearAll">清空所有数据</van-button>
+    </div>
     </div>
   </div>
 </template>

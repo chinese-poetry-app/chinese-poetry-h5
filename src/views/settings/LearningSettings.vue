@@ -10,6 +10,7 @@ const settingsStore = useSettingsStore()
   <div class="page-container">
     <van-nav-bar title="学习设置" left-arrow @click-left="router.back()" :border="false" />
 
+    <div class="page-scroll">
     <van-cell-group inset style="margin-top: 16px;">
       <van-cell title="每日新学上限" :value="`${settingsStore.settings.dailyNewLimit} 首`" />
       <div class="stepper-cell">
@@ -66,6 +67,7 @@ const settingsStore = useSettingsStore()
         </template>
       </van-cell>
     </van-cell-group>
+    </div>
   </div>
 </template>
 

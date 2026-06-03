@@ -87,6 +87,16 @@ mastered/reviewing/learning/new 各对应一个间隔数组（天）
 - **内容遮挡**：`showContent` prop 控制正文显示/隐藏（用圆点占位），用于学习自测
 - **印章装饰**：`showSeal` prop 控制右上角朝代印章（48px 方框、18px 字号）
 
+#### 页面布局（page-container + page-scroll）
+
+全局 `.page-container`（`src/styles/global.scss`）使用 `height: calc(100dvh - 50px)` + `display: flex; flex-direction: column; overflow: hidden`，固定为视口高度减去 TabBar 占位。所有页面必须遵循三层结构：
+
+- **顶部**：`van-nav-bar`（`flex-shrink: 0`，不随内容滚动）
+- **中间**：`<div class="page-scroll">` 包裹所有内容（`flex: 1; overflow-y: auto; scrollbar-width: none`，可滚动但隐藏滚动条）
+- **底部**：TabBar 由 `App.vue` 通过 `van-tabbar` 渲染，placeholder 占 50px
+
+**不要给 `.page-container` 设 `min-height: 100vh` 或 `padding-bottom`**——这会导致 body 超出视口产生页面级滚动条。如果某个页面需要特殊的滚动行为（如 ReviewView 的 animated tabs），在该页面的 scoped style 中用 `:deep()` 覆盖。
+
 #### van-list 无限滚动
 
 使用 `van-list` 时**不要**在数据加载函数开头加 `if (loading.value) return` 守卫。`van-list` 会在触发 `load` 事件前自动设置 `loading=true`，如果加载函数内部也检查 loading，会导致分页请求被拦截、永远无法加载第二页。`van-list` 本身已保证不会并发触发 `load`。
@@ -106,4 +116,4 @@ mastered/reviewing/learning/new 各对应一个间隔数组（天）
 
 ## 后端联调
 
-后端仓库位于 `/Users/xinbaojian/workspace/rust/chinese-poetry-backend`，部署在 `root@8.140.17.32:/root/compose/poetry`（Docker Compose）。修改后端代码后，在后端项目目录下执行 make docker-push ;然后执行 `ssh root@8.140.17.32 "cd /root/compose/poetry && make"`
+后端仓库位于 `/Users/xinbaojian/workspace/rust/chinese-poetry-backend`，部署在 `root@100.91.153.120:/root/compose/poetry`（Docker Compose）。修改后端代码后，在后端项目目录下执行 make docker-push ;然后执行 `ssh root@100.91.153.120 "cd /root/compose/poetry && make"`

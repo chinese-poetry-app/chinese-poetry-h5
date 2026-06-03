@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, showLoadingToast, closeToast, showConfirmDialog } from 'vant'
 import { useLearningStore } from '@/stores/learning'
@@ -15,6 +15,7 @@ const learningStore = useLearningStore()
 const settingsStore = useSettingsStore()
 
 const activeTab = ref(0)
+const tabsRef = ref<{ resize: () => void }>()
 const loading = ref(true)
 
 const dueRecords = ref<LearningRecord[]>([])
@@ -112,15 +113,20 @@ async function onMasterySelect(level: 'learning' | 'reviewing' | 'mastered') {
 }
 
 function goNextDue() {
-  if (dueIndex.value < dueRecords.value.length - 1) {
-    dueIndex.value++
-    showContent.value = !settingsStore.settings.autoHideContent
-    showTranslation.value = false
-    reviewingPoem.value = duePoems.value.get(dueRecords.value[dueIndex.value].poem_id) ?? null
-  } else {
-    dueRecords.value = []
+  dueRecords.value.splice(dueIndex.value, 1)
+  if (dueRecords.value.length === 0) {
+    reviewingPoem.value = null
+    nextTick(() => tabsRef.value?.resize())
     showToast('复习完成！')
+    return
   }
+  if (dueIndex.value >= dueRecords.value.length) {
+    dueIndex.value = dueRecords.value.length - 1
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  showContent.value = !settingsStore.settings.autoHideContent
+  showTranslation.value = false
+  reviewingPoem.value = duePoems.value.get(dueRecords.value[dueIndex.value].poem_id) ?? null
 }
 
 async function removeFromLearning(poemId: number) {
@@ -152,7 +158,7 @@ const masteryDotColors: Record<string, string> = {
     <van-loading v-if="loading" class="page-loading" size="36px">加载中...</van-loading>
 
     <template v-else>
-      <van-tabs v-model:active="activeTab" animated>
+      <van-tabs ref="tabsRef" v-model:active="activeTab" animated>
         <van-tab title="待复习" :badge="dueRecords.length || ''">
           <div v-if="dueRecords.length === 0" class="empty-state">
             <div class="empty-icon-wrap">
@@ -245,8 +251,33 @@ const masteryDotColors: Record<string, string> = {
 
 <style scoped lang="scss">
 .review-page {
-  display: flex;
-  flex-direction: column;
+  padding-bottom: 0;
+
+  :deep(.van-tabs) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  :deep(.van-tabs__wrap) {
+    flex-shrink: 0;
+  }
+
+  :deep(.van-tabs__content) {
+    flex: 1;
+    min-height: 0;
+  }
+
+  :deep(.van-swipe-item) {
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 }
 
 .page-loading {

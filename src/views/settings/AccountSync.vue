@@ -48,6 +48,7 @@ async function logout() {
   <div class="page-container">
     <van-nav-bar title="账号" left-arrow @click-left="router.back()" :border="false" />
 
+    <div class="page-scroll">
     <van-cell-group inset style="margin-top: 16px;">
       <van-cell title="登录状态" :value="authStore.isLoggedIn ? '已登录' : '未登录'" />
       <van-cell title="用户名" :value="authStore.username" />
@@ -59,6 +60,7 @@ async function logout() {
 
     <div style="padding: 24px 16px;">
       <van-button type="danger" plain block round @click="logout">退出登录</van-button>
+    </div>
     </div>
   </div>
 

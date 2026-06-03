@@ -130,6 +130,7 @@ function goNext() {
       :border="false"
     />
 
+    <div class="page-scroll">
     <div v-if="loading" class="loading-state">
       <van-loading size="36px">加载中...</van-loading>
     </div>
@@ -171,6 +172,7 @@ function goNext() {
         </van-button>
       </div>
     </template>
+    </div>
   </div>
 
   <van-popup v-model:show="showMasteryPicker" position="bottom" round>

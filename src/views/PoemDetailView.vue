@@ -74,6 +74,7 @@ async function removeFromLearning() {
       :border="false"
     />
 
+    <div class="page-scroll">
     <van-loading v-if="loading" class="page-loading" size="36px">加载中...</van-loading>
 
     <template v-else-if="poem">
@@ -111,6 +112,7 @@ async function removeFromLearning() {
         </van-button>
       </div>
     </template>
+    </div>
   </div>
 </template>
 
