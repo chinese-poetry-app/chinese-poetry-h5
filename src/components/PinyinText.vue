@@ -15,14 +15,15 @@ const pinyinSize = computed(() => Math.round(charSize.value * 0.55))
 
 <template>
   <div class="pinyin-text">
-    <div class="poem-line">
+    <div v-if="showPinyin" class="poem-line">
       <span
         v-for="(item, idx) in chars"
         :key="idx"
         class="char-unit"
+        :style="{ width: charSize + 'px' }"
       >
         <span
-          v-if="showPinyin && item.pinyin"
+          v-if="item.pinyin"
           class="pinyin"
           :style="{ fontSize: pinyinSize + 'px' }"
         >{{ item.pinyin }}</span>
@@ -34,6 +35,9 @@ const pinyinSize = computed(() => Math.round(charSize.value * 0.55))
         >{{ item.char }}</span>
       </span>
     </div>
+    <div v-else class="plain-line" :style="{ fontSize: charSize + 'px' }">
+      {{ text }}
+    </div>
   </div>
 </template>
 
@@ -43,24 +47,35 @@ const pinyinSize = computed(() => Math.round(charSize.value * 0.55))
   font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
 }
 
+.plain-line {
+  color: #2C2417;
+  line-height: 1.8;
+  text-align: center;
+  letter-spacing: 2px;
+}
+
 .poem-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 12px;
   justify-content: center;
 }
 
 .char-unit {
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  min-width: 1em;
 }
 
 .pinyin {
   color: #8D6E63;
   line-height: 1.2;
   white-space: nowrap;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
 
   &.placeholder {
     visibility: hidden;

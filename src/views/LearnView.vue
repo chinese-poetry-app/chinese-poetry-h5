@@ -5,7 +5,7 @@ import { showToast, showLoadingToast, closeToast } from 'vant'
 import { useLearningStore } from '@/stores/learning'
 import { useSettingsStore } from '@/stores/settings'
 import { poemsApi } from '@/api/poems'
-import PinyinText from '@/components/PinyinText.vue'
+import PoemDisplay from '@/components/PoemDisplay.vue'
 import MasteryPicker from '@/components/MasteryPicker.vue'
 import type { Poem } from '@/types'
 
@@ -91,14 +91,6 @@ function toggleContent() {
   showContent.value = !showContent.value
 }
 
-function togglePinyin() {
-  showPinyin.value = !showPinyin.value
-}
-
-function toggleTranslation() {
-  showTranslation.value = !showTranslation.value
-}
-
 function rateMastery() {
   showMasteryPicker.value = true
 }
@@ -125,14 +117,6 @@ function goNext() {
     showTranslation.value = false
   } else {
     finished.value = true
-  }
-}
-
-function parseParagraphs(content: string): string[] {
-  try {
-    return JSON.parse(content)
-  } catch {
-    return [content]
   }
 }
 </script>
@@ -166,37 +150,19 @@ function parseParagraphs(content: string): string[] {
         <span class="progress-text">{{ progress }}</span>
       </div>
 
-      <div class="poem-content">
-        <h2 class="poem-title">{{ currentPoem.title }}</h2>
-        <p class="poem-author">{{ currentPoem.dynasty }} · {{ currentPoem.poet_name }}</p>
-
-        <div v-if="showContent" class="poem-body">
-          <div v-for="(line, idx) in parseParagraphs(currentPoem.content)" :key="idx" class="poem-line">
-            <PinyinText :text="line" :show-pinyin="showPinyin" :font-size="22" />
-          </div>
-        </div>
-        <div v-else class="poem-hidden">
-          <p v-for="(_, idx) in parseParagraphs(currentPoem.content)" :key="idx" class="hidden-line">
-            {{ '·'.repeat(8) }}
-          </p>
-        </div>
-
-        <div v-if="showTranslation && currentPoem.translation" class="poem-translation">
-          <van-divider>译文</van-divider>
-          <p>{{ currentPoem.translation }}</p>
-        </div>
-      </div>
+      <PoemDisplay
+        :poem="currentPoem"
+        v-model:show-pinyin="showPinyin"
+        :show-content="showContent"
+        :show-translation="showTranslation"
+        @update:show-translation="showTranslation = $event"
+      />
 
       <div class="action-bar">
-        <van-button size="small" :icon="showContent ? 'eye-o' : 'closed-eye'" @click="toggleContent">
+        <span class="ink-btn" @click="toggleContent">
+          <van-icon :name="showContent ? 'eye-o' : 'closed-eye'" size="14" />
           {{ showContent ? '遮挡自测' : '显示原文' }}
-        </van-button>
-        <van-button size="small" :icon="showPinyin ? 'eye-o' : 'closed-eye'" @click="togglePinyin">
-          拼音
-        </van-button>
-        <van-button size="small" icon="description" @click="toggleTranslation">
-          译文
-        </van-button>
+        </span>
       </div>
 
       <div class="bottom-action">
@@ -259,63 +225,30 @@ function parseParagraphs(content: string): string[] {
   }
 }
 
-.poem-content {
-  flex: 1;
-  padding: 20px 24px;
-  text-align: center;
-}
-
-.poem-title {
-  font-size: 24px;
-  font-weight: 700;
-  color: #2C2417;
-  margin-bottom: 8px;
-  font-family: 'Noto Serif SC', serif;
-}
-
-.poem-author {
-  font-size: 14px;
-  color: #8D6E63;
-  margin-bottom: 24px;
-}
-
-.poem-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.poem-line {
-  display: flex;
-  justify-content: center;
-}
-
-.poem-hidden {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-items: center;
-
-  .hidden-line {
-    font-size: 22px;
-    color: #C8C0B4;
-    letter-spacing: 4px;
-  }
-}
-
-.poem-translation {
-  margin-top: 24px;
-  text-align: left;
-  font-size: 14px;
-  color: #6D6558;
-  line-height: 1.8;
-}
-
 .action-bar {
   display: flex;
   justify-content: center;
-  gap: 12px;
   padding: 12px 16px;
+}
+
+.ink-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px;
+  font-size: 13px;
+  color: #5D4037;
+  border: 1px solid #E4DCD0;
+  border-radius: 20px;
+  background: #FFFDF7;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.15s;
+
+  &:active {
+    background: #F5F0E8;
+    border-color: #8D6E63;
+  }
 }
 
 .bottom-action {

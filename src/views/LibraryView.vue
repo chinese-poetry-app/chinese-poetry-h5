@@ -15,6 +15,7 @@ const loading = ref(false)
 const finished = ref(false)
 
 const keyword = ref('')
+const showAction = ref(false)
 const activeCategory = ref('')
 const activeGrade = ref<number | null>(null)
 const currentPage = ref(1)
@@ -28,7 +29,6 @@ onMounted(() => {
 })
 
 async function loadPoems(reset = false) {
-  if (loading.value) return
   if (reset) {
     currentPage.value = 1
     poems.value = []
@@ -110,9 +110,11 @@ function parseContentPreview(content: string): string {
     <van-search
       v-model="keyword"
       placeholder="搜索标题、作者、内容"
-      show-action
+      :show-action="showAction"
       @search="onSearch"
-      @cancel="keyword = ''; onSearch()"
+      @focus="showAction = true"
+      @blur="showAction = !!keyword"
+      @cancel="keyword = ''; showAction = false; onSearch()"
     />
 
     <div class="filter-bar">
@@ -176,7 +178,7 @@ function parseContentPreview(content: string): string {
 }
 
 .filter-bar {
-  padding: 0 16px 8px;
+  padding: 12px 16px 8px;
 }
 
 .filter-scroll {

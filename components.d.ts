@@ -13,6 +13,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     MasteryPicker: typeof import('./src/components/MasteryPicker.vue')['default']
     PinyinText: typeof import('./src/components/PinyinText.vue')['default']
+    PoemDisplay: typeof import('./src/components/PoemDisplay.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     VanBadge: typeof import('vant/es')['Badge']

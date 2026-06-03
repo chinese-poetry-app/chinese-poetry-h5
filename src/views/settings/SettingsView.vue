@@ -16,7 +16,7 @@ onMounted(() => {
 
 const menuItems = computed(() => [
   { label: '学习设置', icon: 'edit', route: 'settings-learning' },
-  { label: '账号与同步', icon: 'user-circle-o', route: 'settings-account', desc: authStore.username },
+  { label: '账号', icon: 'user-circle-o', route: 'settings-account', desc: authStore.username },
   { label: '数据管理', icon: 'records', route: 'settings-data', desc: `${learningStore.records.length} 条记录` },
 ])
 

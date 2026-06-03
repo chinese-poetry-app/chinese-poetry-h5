@@ -29,6 +29,8 @@ function onTabChange(index: number) {
     :model-value="activeTab"
     @change="onTabChange"
     :placeholder="true"
+    active-color="#2C2417"
+    inactive-color="#A69E93"
     class="app-tabbar"
   >
     <van-tabbar-item icon="home-o">首页</van-tabbar-item>

@@ -5,7 +5,7 @@ import { showToast, showLoadingToast, closeToast, showConfirmDialog } from 'vant
 import { useLearningStore } from '@/stores/learning'
 import { useSettingsStore } from '@/stores/settings'
 import { poemsApi } from '@/api/poems'
-import PinyinText from '@/components/PinyinText.vue'
+import PoemDisplay from '@/components/PoemDisplay.vue'
 import MasteryPicker from '@/components/MasteryPicker.vue'
 import { MASTERY_LABELS } from '@/types'
 import type { Poem, LearningRecord } from '@/types'
@@ -90,10 +90,6 @@ function toggleContent() {
   showContent.value = !showContent.value
 }
 
-function togglePinyin() {
-  showPinyin.value = !showPinyin.value
-}
-
 function rateMastery() {
   showMasteryPicker.value = true
 }
@@ -132,14 +128,6 @@ async function removeFromLearning(poemId: number) {
   } catch { /* cancelled */ }
 }
 
-function parseParagraphs(content: string): string[] {
-  try {
-    return JSON.parse(content)
-  } catch {
-    return [content]
-  }
-}
-
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return '-'
   const d = new Date(dateStr)
@@ -176,33 +164,19 @@ const masteryDotColors: Record<string, string> = {
               <span class="progress-text">{{ dueProgress }}</span>
             </div>
 
-            <div class="poem-content">
-              <h2 class="poem-title">{{ currentDuePoem.title }}</h2>
-              <p class="poem-author">{{ currentDuePoem.dynasty }} · {{ currentDuePoem.poet_name }}</p>
-
-              <div v-if="showContent" class="poem-body">
-                <div v-for="(line, idx) in parseParagraphs(currentDuePoem.content)" :key="idx" class="poem-line">
-                  <PinyinText :text="line" :show-pinyin="showPinyin" :font-size="22" />
-                </div>
-              </div>
-              <div v-else class="poem-hidden">
-                <p v-for="(_, idx) in parseParagraphs(currentDuePoem.content)" :key="idx" class="hidden-line">
-                  {{ '·'.repeat(8) }}
-                </p>
-              </div>
-
-              <div v-if="showTranslation && currentDuePoem.translation" class="poem-translation">
-                <van-divider>译文</van-divider>
-                <p>{{ currentDuePoem.translation }}</p>
-              </div>
-            </div>
+            <PoemDisplay
+              :poem="currentDuePoem"
+              v-model:show-pinyin="showPinyin"
+              :show-content="showContent"
+              :show-translation="showTranslation"
+              @update:show-translation="showTranslation = $event"
+            />
 
             <div class="action-bar">
-              <van-button size="small" :icon="showContent ? 'eye-o' : 'closed-eye'" @click="toggleContent">
+              <span class="ink-btn" @click="toggleContent">
+                <van-icon :name="showContent ? 'eye-o' : 'closed-eye'" size="14" />
                 {{ showContent ? '遮挡自测' : '显示原文' }}
-              </van-button>
-              <van-button size="small" @click="togglePinyin">拼音</van-button>
-              <van-button size="small" @click="showTranslation = !showTranslation">译文</van-button>
+              </span>
             </div>
 
             <div class="bottom-action">
@@ -315,39 +289,30 @@ const masteryDotColors: Record<string, string> = {
   }
 }
 
-.poem-content {
-  padding: 20px 24px;
-  text-align: center;
-}
-
-.poem-title {
-  font-size: 24px;
-  font-weight: 700;
-  margin-bottom: 8px;
-  font-family: 'Noto Serif SC', serif;
-  color: #2C2417;
-}
-.poem-author {
-  font-size: 14px;
-  color: #8D6E63;
-  margin-bottom: 24px;
-}
-
-.poem-body { display: flex; flex-direction: column; gap: 16px; }
-.poem-line { display: flex; justify-content: center; }
-
-.poem-hidden {
-  display: flex; flex-direction: column; gap: 16px; align-items: center;
-  .hidden-line { font-size: 22px; color: #C8C0B4; letter-spacing: 4px; }
-}
-
-.poem-translation {
-  margin-top: 24px; text-align: left;
-  font-size: 14px; color: #6D6558; line-height: 1.8;
-}
-
 .action-bar {
-  display: flex; justify-content: center; gap: 12px; padding: 12px 16px;
+  display: flex;
+  justify-content: center;
+  padding: 12px 16px;
+}
+
+.ink-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px;
+  font-size: 13px;
+  color: #5D4037;
+  border: 1px solid #E4DCD0;
+  border-radius: 20px;
+  background: #FFFDF7;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.15s;
+
+  &:active {
+    background: #F5F0E8;
+    border-color: #8D6E63;
+  }
 }
 
 .bottom-action { padding: 12px 24px 24px; }

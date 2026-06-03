@@ -115,13 +115,12 @@ async function onSubmit() {
       </van-form>
 
       <div class="login-switch">
-        <van-button
-          size="small"
-          type="default"
+        <span
+          class="switch-link"
           @click="isRegister = !isRegister; validate()"
         >
           {{ isRegister ? '已有账号？去登录' : '没有账号？去注册' }}
-        </van-button>
+        </span>
       </div>
     </div>
   </div>
@@ -193,6 +192,30 @@ async function onSubmit() {
 
 .login-switch {
   text-align: center;
-  margin-top: 16px;
+  margin-top: 20px;
+}
+
+.switch-link {
+  color: #8D6E63;
+  font-size: 14px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.4;
+  }
+
+  &:active {
+    color: #5D4037;
+  }
 }
 </style>
