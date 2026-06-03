@@ -32,7 +32,10 @@ onMounted(async () => {
   loading.value = true
   try {
     await learningStore.fetchRecords()
-    dueRecords.value = await import('@/api/progress').then(m => m.progressApi.getDue())
+    dueRecords.value = learningStore.records.filter(r => {
+      if (!r.next_review_date) return false
+      return new Date(r.next_review_date) <= new Date()
+    })
     await loadDuePoems()
   } catch (e: unknown) {
     showToast((e as Error).message)
