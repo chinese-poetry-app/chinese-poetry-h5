@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, showLoadingToast, closeToast } from 'vant'
 import { useLearningStore } from '@/stores/learning'
@@ -16,11 +16,13 @@ const settingsStore = useSettingsStore()
 const poems = ref<Poem[]>([])
 const currentIndex = ref(0)
 const loading = ref(true)
-const showContent = ref(true)
 const showPinyin = ref(settingsStore.settings.showPinyin)
-const showTranslation = ref(false)
 const showMasteryPicker = ref(false)
 const finished = ref(false)
+const swipeRef = ref<{ swipeTo: (index: number) => void; activeIndex: number }>()
+
+// 每首诗的显示状态
+const poemStates = ref<Map<number, { showContent: boolean; showTranslation: boolean }>>(new Map())
 
 const todayNewCount = ref(0)
 const todayDate = ref('')
@@ -46,6 +48,9 @@ function incrementDailyCount() {
 
 const currentPoem = computed(() => poems.value[currentIndex.value])
 const progress = computed(() => poems.value.length > 0 ? `${currentIndex.value + 1} / ${poems.value.length}` : '')
+const currentProgressPercent = computed(() =>
+  poems.value.length > 0 ? ((currentIndex.value + 1) / poems.value.length) * 100 : 0
+)
 
 onMounted(async () => {
   checkDailyCount()
@@ -79,7 +84,7 @@ async function loadUnlearnedPoems() {
 
     poems.value = unlearned.slice(0, limit)
     currentIndex.value = 0
-    showContent.value = !settingsStore.settings.autoHideContent
+    initPoemStates()
   } catch (e: unknown) {
     showToast((e as Error).message)
   } finally {
@@ -87,8 +92,22 @@ async function loadUnlearnedPoems() {
   }
 }
 
-function toggleContent() {
-  showContent.value = !showContent.value
+// 初始化每首诗的显示状态：学习新诗默认显示原文
+function initPoemStates() {
+  const states = new Map()
+  for (const poem of poems.value) {
+    states.set(poem.id, { showContent: true, showTranslation: false })
+  }
+  poemStates.value = states
+}
+
+function getPoemState(poemId: number) {
+  return poemStates.value.get(poemId) || { showContent: true, showTranslation: false }
+}
+
+function toggleContent(poemId: number) {
+  const state = getPoemState(poemId)
+  state.showContent = !state.showContent
 }
 
 function rateMastery() {
@@ -96,28 +115,41 @@ function rateMastery() {
 }
 
 async function onMasterySelect(level: 'learning' | 'reviewing' | 'mastered') {
-  if (!currentPoem.value) return
+  const poemId = currentPoem.value?.id
+  if (!poemId) return
   showMasteryPicker.value = false
   showLoadingToast({ message: '保存中...', forbidClick: true, duration: 0 })
   try {
-    await learningStore.addPoem(currentPoem.value, level)
+    await learningStore.addPoem(currentPoem.value!, level)
     incrementDailyCount()
     closeToast()
-    goNext()
+    // 从待学习列表移除已完成诗词
+    const idx = poems.value.findIndex(p => p.id === poemId)
+    if (idx !== -1) {
+      poems.value.splice(idx, 1)
+      poemStates.value.delete(poemId)
+
+      if (poems.value.length === 0) {
+        finished.value = true
+      } else {
+        // 切换到下一首（若当前已是最后一首则停留在新的末尾）
+        const nextIdx = Math.min(idx, poems.value.length - 1)
+        nextTick(() => {
+          nextTick(() => {
+            swipeRef.value?.swipeTo(nextIdx)
+          })
+        })
+      }
+    }
   } catch (e: unknown) {
     closeToast()
     showToast((e as Error).message)
   }
 }
 
-function goNext() {
-  if (currentIndex.value < poems.value.length - 1) {
-    currentIndex.value++
-    showContent.value = !settingsStore.settings.autoHideContent
-    showTranslation.value = false
-  } else {
-    finished.value = true
-  }
+// 滑动切换时更新进度
+function onSwipeChange(index: number) {
+  currentIndex.value = index
 }
 </script>
 
@@ -145,26 +177,39 @@ function goNext() {
       <van-button type="primary" round @click="router.push({ name: 'home' })">返回首页</van-button>
     </div>
 
-    <template v-else-if="currentPoem">
+    <template v-else>
       <div class="progress-bar">
-        <van-progress :percentage="((currentIndex + 1) / poems.length) * 100" :show-pivot="false" stroke-width="4" />
+        <van-progress :percentage="currentProgressPercent" :show-pivot="false" stroke-width="4" />
         <span class="progress-text">{{ progress }}</span>
       </div>
 
-      <PoemDisplay
-        :poem="currentPoem"
-        v-model:show-pinyin="showPinyin"
-        :show-content="showContent"
-        :show-translation="showTranslation"
-        @update:show-translation="showTranslation = $event"
-      />
+      <van-swipe
+        ref="swipeRef"
+        :show-indicators="true"
+        indicator-color="#558B2F"
+        :loop="false"
+        class="poem-swipe"
+        @change="onSwipeChange"
+      >
+        <van-swipe-item v-for="poem in poems" :key="poem.id">
+          <div class="swipe-item-content">
+            <PoemDisplay
+              :poem="poem"
+              v-model:show-pinyin="showPinyin"
+              :show-content="getPoemState(poem.id).showContent"
+              :show-translation="getPoemState(poem.id).showTranslation"
+              @update:show-translation="(v: boolean) => getPoemState(poem.id).showTranslation = v"
+            />
 
-      <div class="action-bar">
-        <span class="ink-btn" @click="toggleContent">
-          <van-icon :name="showContent ? 'eye-o' : 'closed-eye'" size="14" />
-          {{ showContent ? '遮挡自测' : '显示原文' }}
-        </span>
-      </div>
+            <div class="action-bar">
+              <span class="ink-btn" @click="toggleContent(poem.id)">
+                <van-icon :name="getPoemState(poem.id).showContent ? 'eye-o' : 'closed-eye'" size="14" />
+                {{ getPoemState(poem.id).showContent ? '遮挡自测' : '显示原文' }}
+              </span>
+            </div>
+          </div>
+        </van-swipe-item>
+      </van-swipe>
 
       <div class="bottom-action">
         <van-button type="primary" block round size="large" @click="rateMastery">
@@ -182,6 +227,11 @@ function goNext() {
 
 <style scoped lang="scss">
 .learn-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.learn-page .page-scroll {
   display: flex;
   flex-direction: column;
 }
@@ -217,6 +267,7 @@ function goNext() {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
+  flex-shrink: 0;
 
   .van-progress { flex: 1; }
   .progress-text {
@@ -227,10 +278,35 @@ function goNext() {
   }
 }
 
+.poem-swipe {
+  flex: 1;
+  min-height: 0;
+
+  :deep(.van-swipe-item) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.swipe-item-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .action-bar {
   display: flex;
   justify-content: center;
   padding: 12px 16px;
+  flex-shrink: 0;
 }
 
 .ink-btn {
@@ -255,5 +331,6 @@ function goNext() {
 
 .bottom-action {
   padding: 12px 24px 24px;
+  flex-shrink: 0;
 }
 </style>

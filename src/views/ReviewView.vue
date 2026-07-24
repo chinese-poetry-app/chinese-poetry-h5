@@ -76,9 +76,11 @@ async function loadDuePoems() {
 // 初始化每首诗的显示状态
 function initPoemStates() {
   const states = new Map()
+  // 遵循"复习时自动遮挡"设置：开启则遮挡，不开启则显示原文
+  const defaultShowContent = !settingsStore.settings.autoHideContent
   for (const record of dueRecords.value) {
     states.set(record.poem_id, {
-      showContent: false, // 默认遮挡
+      showContent: defaultShowContent,
       showTranslation: false
     })
   }
@@ -87,7 +89,7 @@ function initPoemStates() {
 
 // 获取某首诗的显示状态（已由 initPoemStates 预初始化）
 function getPoemState(poemId: number) {
-  return poemStates.value.get(poemId) || { showContent: false, showTranslation: false }
+  return poemStates.value.get(poemId) || { showContent: !settingsStore.settings.autoHideContent, showTranslation: false }
 }
 
 // 切换某首诗的遮挡状态
@@ -145,8 +147,9 @@ async function onMasterySelect(level: 'learning' | 'reviewing' | 'mastered') {
         // 确保下一首诗状态重置为遮挡（保留译文状态）
         const nextIdx = idx < dueRecords.value.length ? idx : dueRecords.value.length - 1
         const nextPoemId = dueRecords.value[nextIdx].poem_id
-        const currentState = poemStates.value.get(nextPoemId) || { showContent: false, showTranslation: false }
-        poemStates.value.set(nextPoemId, { showContent: false, showTranslation: currentState.showTranslation })
+        // 遵循"复习时自动遮挡"设置：开启则遮挡，不开启则显示原文
+        const currentState = poemStates.value.get(nextPoemId) || { showContent: !settingsStore.settings.autoHideContent, showTranslation: false }
+        poemStates.value.set(nextPoemId, { showContent: !settingsStore.settings.autoHideContent, showTranslation: currentState.showTranslation })
         // 自动切换到下一首（双重 nextTick 确保 DOM 更新）
         nextTick(() => {
           nextTick(() => {
