@@ -15,17 +15,17 @@ const learningStore = useLearningStore()
 const settingsStore = useSettingsStore()
 
 const activeTab = ref(0)
-const tabsRef = ref<{ resize: () => void }>()
 const loading = ref(true)
 
 const dueRecords = ref<LearningRecord[]>([])
 const duePoems = ref<Map<number, Poem>>(new Map())
-const dueIndex = ref(0)
-const showContent = ref(true)
-const showPinyin = ref(settingsStore.settings.showPinyin)
-const showTranslation = ref(false)
+const swipeRef = ref<{ swipeTo: (index: number) => void; activeIndex: number }>()
+
+// 每首诗的显示状态
+const poemStates = ref<Map<number, { showContent: boolean; showTranslation: boolean }>>(new Map())
+
 const showMasteryPicker = ref(false)
-const reviewingPoem = ref<Poem | null>(null)
+const completingPoemId = ref<number | null>(null)
 
 const sortField = ref<'nextReview' | 'learnedDate' | 'mastery'>('nextReview')
 
@@ -38,6 +38,7 @@ onMounted(async () => {
       return new Date(r.next_review_date) <= new Date()
     })
     await loadDuePoems()
+    initPoemStates()
   } catch (e: unknown) {
     showToast((e as Error).message)
   } finally {
@@ -46,28 +47,57 @@ onMounted(async () => {
 })
 
 async function loadDuePoems() {
+  // 并行获取所有诗词
+  const poemPromises = dueRecords.value.map(async (record) => {
+    try {
+      const poem = await poemsApi.getById(record.poem_id)
+      return { poemId: record.poem_id, poem }
+    } catch {
+      return null // 加载失败
+    }
+  })
+
+  const results = await Promise.all(poemPromises)
   const poemMap = new Map<number, Poem>()
-  for (const record of dueRecords.value) {
-    if (!poemMap.has(record.poem_id)) {
-      try {
-        const poem = await poemsApi.getById(record.poem_id)
-        poemMap.set(record.poem_id, poem)
-      } catch { /* skip failed */ }
+  const successPoemIds = new Set<number>()
+
+  for (const result of results) {
+    if (result) {
+      poemMap.set(result.poemId, result.poem)
+      successPoemIds.add(result.poemId)
     }
   }
+
   duePoems.value = poemMap
-  if (dueRecords.value.length > 0) {
-    reviewingPoem.value = poemMap.get(dueRecords.value[0].poem_id) ?? null
-  }
+  // 过滤掉加载失败的记录
+  dueRecords.value = dueRecords.value.filter(r => successPoemIds.has(r.poem_id))
 }
 
-const currentDueRecord = computed(() => dueRecords.value[dueIndex.value])
-const currentDuePoem = computed(() => {
-  if (!currentDueRecord.value) return null
-  return duePoems.value.get(currentDueRecord.value.poem_id) ?? null
-})
+// 初始化每首诗的显示状态
+function initPoemStates() {
+  const states = new Map()
+  for (const record of dueRecords.value) {
+    states.set(record.poem_id, {
+      showContent: false, // 默认遮挡
+      showTranslation: false
+    })
+  }
+  poemStates.value = states
+}
+
+// 获取某首诗的显示状态（已由 initPoemStates 预初始化）
+function getPoemState(poemId: number) {
+  return poemStates.value.get(poemId) || { showContent: false, showTranslation: false }
+}
+
+// 切换某首诗的遮挡状态
+function toggleContent(poemId: number) {
+  const state = getPoemState(poemId)
+  state.showContent = !state.showContent
+}
+
 const dueProgress = computed(() =>
-  dueRecords.value.length > 0 ? `${dueIndex.value + 1} / ${dueRecords.value.length}` : ''
+  dueRecords.value.length > 0 ? `${dueRecords.value.length} 首` : ''
 )
 
 const sortedRecords = computed(() => {
@@ -90,49 +120,59 @@ const sortedRecords = computed(() => {
   }
 })
 
-function toggleContent() {
-  showContent.value = !showContent.value
-}
-
-function rateMastery() {
+function rateMastery(poemId: number) {
+  completingPoemId.value = poemId
   showMasteryPicker.value = true
 }
 
 async function onMasterySelect(level: 'learning' | 'reviewing' | 'mastered') {
-  if (!currentDueRecord.value) return
+  const poemId = completingPoemId.value
+  if (!poemId) return
   showMasteryPicker.value = false
   showLoadingToast({ message: '保存中...', forbidClick: true, duration: 0 })
   try {
-    await learningStore.updateMastery(currentDueRecord.value.poem_id, level)
+    await learningStore.updateMastery(poemId, level)
     closeToast()
-    goNextDue()
+    // 从列表中移除已完成的诗词
+    const idx = dueRecords.value.findIndex(r => r.poem_id === poemId)
+    if (idx !== -1) {
+      dueRecords.value.splice(idx, 1)
+      poemStates.value.delete(poemId)
+
+      if (dueRecords.value.length === 0) {
+        showToast('复习完成！')
+      } else {
+        // 确保下一首诗状态重置为遮挡（保留译文状态）
+        const nextIdx = idx < dueRecords.value.length ? idx : dueRecords.value.length - 1
+        const nextPoemId = dueRecords.value[nextIdx].poem_id
+        const currentState = poemStates.value.get(nextPoemId) || { showContent: false, showTranslation: false }
+        poemStates.value.set(nextPoemId, { showContent: false, showTranslation: currentState.showTranslation })
+        // 自动切换到下一首（双重 nextTick 确保 DOM 更新）
+        nextTick(() => {
+          nextTick(() => {
+            swipeRef.value?.swipeTo(nextIdx)
+          })
+        })
+      }
+    }
+    completingPoemId.value = null
   } catch (e: unknown) {
     closeToast()
     showToast((e as Error).message)
+    completingPoemId.value = null
   }
-}
-
-function goNextDue() {
-  dueRecords.value.splice(dueIndex.value, 1)
-  if (dueRecords.value.length === 0) {
-    reviewingPoem.value = null
-    nextTick(() => tabsRef.value?.resize())
-    showToast('复习完成！')
-    return
-  }
-  if (dueIndex.value >= dueRecords.value.length) {
-    dueIndex.value = dueRecords.value.length - 1
-  }
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-  showContent.value = !settingsStore.settings.autoHideContent
-  showTranslation.value = false
-  reviewingPoem.value = duePoems.value.get(dueRecords.value[dueIndex.value].poem_id) ?? null
 }
 
 async function removeFromLearning(poemId: number) {
   try {
     await showConfirmDialog({ title: '确认移出', message: '确定要移出学习计划吗？' })
     await learningStore.removePoem(poemId)
+    // 同时从待复习列表移除
+    const idx = dueRecords.value.findIndex(r => r.poem_id === poemId)
+    if (idx !== -1) {
+      dueRecords.value.splice(idx, 1)
+      poemStates.value.delete(poemId)
+    }
     showToast('已移出')
   } catch { /* cancelled */ }
 }
@@ -158,7 +198,7 @@ const masteryDotColors: Record<string, string> = {
     <van-loading v-if="loading" class="page-loading" size="36px">加载中...</van-loading>
 
     <template v-else>
-      <van-tabs ref="tabsRef" v-model:active="activeTab" animated>
+      <van-tabs v-model:active="activeTab" animated>
         <van-tab title="待复习" :badge="dueRecords.length || ''">
           <div v-if="dueRecords.length === 0" class="empty-state">
             <div class="empty-icon-wrap">
@@ -167,32 +207,43 @@ const masteryDotColors: Record<string, string> = {
             <p class="empty-text">暂无待复习诗词，休息一下吧！</p>
           </div>
 
-          <template v-else-if="currentDuePoem">
+          <template v-else>
             <div class="progress-bar">
-              <van-progress :percentage="((dueIndex + 1) / dueRecords.length) * 100" :show-pivot="false" stroke-width="4" />
-              <span class="progress-text">{{ dueProgress }}</span>
+              <span class="progress-text">待复习 {{ dueProgress }}</span>
             </div>
 
-            <PoemDisplay
-              :poem="currentDuePoem"
-              v-model:show-pinyin="showPinyin"
-              :show-content="showContent"
-              :show-translation="showTranslation"
-              @update:show-translation="showTranslation = $event"
-            />
+            <van-swipe
+              ref="swipeRef"
+              :show-indicators="true"
+              indicator-color="#B7410E"
+              :loop="false"
+              class="poem-swipe"
+            >
+              <van-swipe-item v-for="record in dueRecords" :key="record.poem_id">
+                <div class="swipe-item-content">
+                  <PoemDisplay
+                    :poem="duePoems.get(record.poem_id)!"
+                    :show-pinyin="settingsStore.settings.showPinyin"
+                    :show-content="getPoemState(record.poem_id).showContent"
+                    :show-translation="getPoemState(record.poem_id).showTranslation"
+                    @update:show-translation="(v: boolean) => getPoemState(record.poem_id).showTranslation = v"
+                  />
 
-            <div class="action-bar">
-              <span class="ink-btn" @click="toggleContent">
-                <van-icon :name="showContent ? 'eye-o' : 'closed-eye'" size="14" />
-                {{ showContent ? '遮挡自测' : '显示原文' }}
-              </span>
-            </div>
+                  <div class="action-bar">
+                    <span class="ink-btn" @click="toggleContent(record.poem_id)">
+                      <van-icon :name="getPoemState(record.poem_id).showContent ? 'eye-o' : 'closed-eye'" size="14" />
+                      {{ getPoemState(record.poem_id).showContent ? '遮挡自测' : '显示原文' }}
+                    </span>
+                  </div>
 
-            <div class="bottom-action">
-              <van-button type="primary" block round size="large" @click="rateMastery">
-                完成复习
-              </van-button>
-            </div>
+                  <div class="bottom-action">
+                    <van-button type="primary" block round size="large" @click="rateMastery(record.poem_id)">
+                      完成复习
+                    </van-button>
+                  </div>
+                </div>
+              </van-swipe-item>
+            </van-swipe>
           </template>
         </van-tab>
 
@@ -219,25 +270,26 @@ const masteryDotColors: Record<string, string> = {
           </div>
 
           <div v-else class="record-list">
-            <div
+            <van-swipe-cell
               v-for="record in sortedRecords"
               :key="record.id"
-              class="record-item"
-              @click="router.push({ name: 'poem-detail', params: { id: record.poem_id } })"
             >
-              <div class="record-header">
-                <span class="mastery-dot" :style="{ backgroundColor: masteryDotColors[record.mastery_level] }"></span>
-                <span class="record-title">{{ record.poem_title }}</span>
+              <div
+                class="record-item"
+                @click="router.push({ name: 'poem-detail', params: { id: record.poem_id } })"
+              >
+                <div class="record-header">
+                  <span class="mastery-dot" :style="{ backgroundColor: masteryDotColors[record.mastery_level] }"></span>
+                  <span class="record-title">{{ record.poem_title }}</span>
+                </div>
+                <div class="record-meta">
+                  {{ record.poet_name }} · {{ MASTERY_LABELS[record.mastery_level] }} · 复习{{ record.review_count }}次 · {{ formatDate(record.next_review_date) }}
+                </div>
               </div>
-              <div class="record-meta">
-                {{ record.poet_name }} · {{ MASTERY_LABELS[record.mastery_level] }} · 复习{{ record.review_count }}次 · {{ formatDate(record.next_review_date) }}
-              </div>
-              <van-swipe-cell>
-                <template #right>
-                  <van-button square type="danger" text="移出" @click.stop="removeFromLearning(record.poem_id)" />
-                </template>
-              </van-swipe-cell>
-            </div>
+              <template #right>
+                <van-button square type="danger" text="移出" @click.stop="removeFromLearning(record.poem_id)" />
+              </template>
+            </van-swipe-cell>
           </div>
         </van-tab>
       </van-tabs>
@@ -269,7 +321,7 @@ const masteryDotColors: Record<string, string> = {
     min-height: 0;
   }
 
-  :deep(.van-swipe-item) {
+  :deep(.van-tabs__content) .van-swipe-item {
     overflow-y: auto;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -311,15 +363,37 @@ const masteryDotColors: Record<string, string> = {
 .progress-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
   padding: 12px 16px;
 
-  .van-progress { flex: 1; }
   .progress-text {
-    font-size: 12px;
+    font-size: 13px;
     color: #8D6E63;
     white-space: nowrap;
     font-family: 'Noto Serif SC', serif;
+  }
+}
+
+.poem-swipe {
+  height: 100%;
+
+  :deep(.van-swipe-item) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.swipe-item-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -327,6 +401,7 @@ const masteryDotColors: Record<string, string> = {
   display: flex;
   justify-content: center;
   padding: 12px 16px;
+  flex-shrink: 0;
 }
 
 .ink-btn {
@@ -349,10 +424,15 @@ const masteryDotColors: Record<string, string> = {
   }
 }
 
-.bottom-action { padding: 12px 24px 24px; }
+.bottom-action {
+  padding: 12px 24px 24px;
+  flex-shrink: 0;
+}
 
 .sort-bar {
-  display: flex; gap: 8px; padding: 12px 16px;
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
 }
 
 .sort-btn {
