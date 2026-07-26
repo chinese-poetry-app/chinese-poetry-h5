@@ -8,7 +8,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   dailyNewLimit: 5,
   learnMode: 'sequential',
   showPinyin: false,
-  autoHideContent: false,
+  autoHideContent: true,
 }
 
 function loadSettings(): UserSettings {

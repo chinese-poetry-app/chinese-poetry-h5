@@ -16,6 +16,7 @@ const settingsStore = useSettingsStore()
 
 const activeTab = ref(0)
 const loading = ref(true)
+const showPinyin = ref(settingsStore.settings.showPinyin)
 
 const dueRecords = ref<LearningRecord[]>([])
 const duePoems = ref<Map<number, Poem>>(new Map())
@@ -226,7 +227,8 @@ const masteryDotColors: Record<string, string> = {
                 <div class="swipe-item-content">
                   <PoemDisplay
                     :poem="duePoems.get(record.poem_id)!"
-                    :show-pinyin="settingsStore.settings.showPinyin"
+                    v-model:show-pinyin="showPinyin"
+                    show-seal
                     :show-content="getPoemState(record.poem_id).showContent"
                     :show-translation="getPoemState(record.poem_id).showTranslation"
                     @update:show-translation="(v: boolean) => getPoemState(record.poem_id).showTranslation = v"
