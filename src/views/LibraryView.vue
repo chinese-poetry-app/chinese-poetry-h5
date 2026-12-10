@@ -24,21 +24,29 @@ const pageSize = 20
 const categories = ['部编版', '唐诗', '宋词', '学习中']
 const grades = [1, 2, 3, 4, 5, 6]
 
+// 请求序号：重新加载时递增，回调里比对，过期响应直接丢弃（避免旧关键词结果覆盖新列表）
+let reqSeq = 0
+
 onMounted(() => {
   loadPoems(true)
 })
 
 async function loadPoems(reset = false) {
+  const token = ++reqSeq
   if (reset) {
     currentPage.value = 1
     poems.value = []
     finished.value = false
   }
 
+  // 页码与关键词在发起时锁定，避免 await 期间状态变化导致响应归错页
+  const page = currentPage.value
+  const kw = keyword.value
+
   loading.value = true
   try {
     const query: PoemQuery = {
-      page: currentPage.value,
+      page,
       per_page: pageSize,
     }
 
@@ -49,26 +57,30 @@ async function loadPoems(reset = false) {
         loading.value = false
         return
       }
-      query.keyword = keyword.value || undefined
+      query.keyword = kw || undefined
       const res = await poemsApi.list(query)
+      if (token !== reqSeq) return
       const filtered = res.poems.filter(p => learnedIds.has(p.id))
       poems.value = reset ? filtered : [...poems.value, ...filtered]
       total.value = res.total
     } else {
-      if (keyword.value) query.keyword = keyword.value
+      if (kw) query.keyword = kw
       if (activeCategory.value && activeCategory.value !== '学习中') query.category = activeCategory.value
       if (activeGrade.value) query.grade = activeGrade.value
 
       const res = await poemsApi.list(query)
+      if (token !== reqSeq) return
       poems.value = reset ? res.poems : [...poems.value, ...res.poems]
       total.value = res.total
     }
 
     finished.value = poems.value.length >= total.value || poems.value.length < pageSize
   } catch (e: unknown) {
+    if (token !== reqSeq) return
     showToast((e as Error).message)
   } finally {
-    loading.value = false
+    // 过期请求不能把 loading 打回 false，否则会与新的请求抢状态
+    if (token === reqSeq) loading.value = false
   }
 }
 
